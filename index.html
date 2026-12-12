@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgentGate — Command Center</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-primary: #0a0e17;
+  --bg-secondary: #111827;
+  --bg-card: #151d2e;
+  --bg-card-hover: #1a2540;
+  --border: #1e293b;
+  --border-active: #334155;
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --accent: #3b82f6;
+  --accent-glow: rgba(59, 130, 246, 0.15);
+  --green: #10b981;
+  --green-glow: rgba(16, 185, 129, 0.15);
+  --red: #ef4444;
+  --red-glow: rgba(239, 68, 68, 0.15);
+  --yellow: #f59e0b;
+  --yellow-glow: rgba(245, 158, 11, 0.15);
+  --purple: #8b5cf6;
+  --purple-glow: rgba(139, 92, 246, 0.15);
+  --cyan: #06b6d4;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'DM Sans',sans-serif; background:var(--bg-primary); color:var(--text-primary); min-height:100vh; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width:6px; }
+::-webkit-scrollbar-track { background:var(--bg-primary); }
+::-webkit-scrollbar-thumb { background:var(--border-active); border-radius:3px; }
+
+/* Layout */
+.app { display:flex; min-height:100vh; }
+.sidebar { width:240px; background:var(--bg-secondary); border-right:1px solid var(--border); display:flex; flex-direction:column; position:fixed; height:100vh; z-index:100; }
+.main { margin-left:240px; flex:1; padding:24px 32px; min-height:100vh; }
+
+/* Sidebar */
+.logo { padding:20px 20px 16px; border-bottom:1px solid var(--border); }
+.logo h1 { font-family:'JetBrains Mono',monospace; font-size:18px; font-weight:700; color:var(--accent); letter-spacing:-0.5px; }
+.logo span { font-size:11px; color:var(--text-muted); font-family:'JetBrains Mono',monospace; letter-spacing:0.5px; }
+.nav { flex:1; padding:12px 8px; overflow-y:auto; }
+.nav-section { padding:8px 12px 4px; font-size:10px; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:1.5px; margin-top:8px; }
+.nav-item { display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:8px; cursor:pointer; font-size:13.5px; font-weight:500; color:var(--text-secondary); transition:all 0.15s; margin:2px 0; }
+.nav-item:hover { background:var(--bg-card); color:var(--text-primary); }
+.nav-item.active { background:var(--accent-glow); color:var(--accent); border:1px solid rgba(59,130,246,0.2); }
+.nav-icon { width:18px; height:18px; opacity:0.7; }
+.nav-item.active .nav-icon { opacity:1; }
+.nav-badge { margin-left:auto; background:var(--red); color:white; font-size:10px; padding:2px 6px; border-radius:10px; font-weight:600; }
+
+/* Header */
+.header { display:flex; justify-content:space-between; align-items:center; margin-bottom:28px; }
+.header h2 { font-size:24px; font-weight:700; letter-spacing:-0.5px; }
+.header-actions { display:flex; gap:10px; }
+.btn { padding:9px 18px; border-radius:8px; border:none; font-size:13px; font-weight:600; cursor:pointer; transition:all 0.15s; font-family:'DM Sans',sans-serif; display:inline-flex; align-items:center; gap:6px; }
+.btn-primary { background:var(--accent); color:white; }
+.btn-primary:hover { background:#2563eb; transform:translateY(-1px); box-shadow:0 4px 12px rgba(59,130,246,0.3); }
+.btn-outline { background:transparent; color:var(--text-secondary); border:1px solid var(--border); }
+.btn-outline:hover { border-color:var(--border-active); color:var(--text-primary); background:var(--bg-card); }
+.btn-sm { padding:6px 12px; font-size:12px; }
+.btn-danger { background:var(--red); color:white; }
+.btn-success { background:var(--green); color:white; }
+
+/* Cards */
+.cards-grid { display:grid; gap:16px; margin-bottom:28px; }
+.cards-4 { grid-template-columns: repeat(4, 1fr); }
+.cards-3 { grid-template-columns: repeat(3, 1fr); }
+.cards-2 { grid-template-columns: repeat(2, 1fr); }
+.stat-card { background:var(--bg-card); border:1px solid var(--border); border-radius:12px; padding:20px; transition:all 0.2s; }
+.stat-card:hover { border-color:var(--border-active); transform:translateY(-2px); }
+.stat-label { font-size:12px; color:var(--text-muted); font-weight:500; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px; }
+.stat-value { font-family:'JetBrains Mono',monospace; font-size:28px; font-weight:700; letter-spacing:-1px; }
+.stat-sub { font-size:12px; color:var(--text-muted); margin-top:4px; }
+.stat-green { color:var(--green); }
+.stat-red { color:var(--red); }
+.stat-yellow { color:var(--yellow); }
+.stat-blue { color:var(--accent); }
+.stat-purple { color:var(--purple); }
+
+/* Tables */
+.table-wrap { background:var(--bg-card); border:1px solid var(--border); border-radius:12px; overflow:hidden; margin-bottom:24px; }
+.table-header { display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid var(--border); }
+.table-title { font-size:15px; font-weight:600; }
+table { width:100%; border-collapse:collapse; }
+th { padding:12px 20px; text-align:left; font-size:11px; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; border-bottom:1px solid var(--border); background:var(--bg-secondary); }
+td { padding:12px 20px; font-size:13px; border-bottom:1px solid var(--border); color:var(--text-secondary); }
+tr:last-child td { border-bottom:none; }
+tr:hover td { background:var(--bg-card-hover); }
+
+/* Badges */
+.badge { display:inline-flex; align-items:center; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:600; }
+.badge-green { background:var(--green-glow); color:var(--green); }
+.badge-red { background:var(--red-glow); color:var(--red); }
+.badge-yellow { background:var(--yellow-glow); color:var(--yellow); }
+.badge-blue { background:var(--accent-glow); color:var(--accent); }
+.badge-purple { background:var(--purple-glow); color:var(--purple); }
+
+/* Trust bar */
+.trust-bar { width:60px; height:6px; background:var(--bg-primary); border-radius:3px; overflow:hidden; display:inline-block; vertical-align:middle; margin-right:6px; }
+.trust-fill { height:100%; border-radius:3px; transition:width 0.3s; }
+
+/* Modal */
+.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.6); backdrop-filter:blur(4px); display:flex; align-items:center; justify-content:center; z-index:1000; }
+.modal { background:var(--bg-card); border:1px solid var(--border); border-radius:16px; padding:28px; width:560px; max-height:85vh; overflow-y:auto; }
+.modal h3 { font-size:18px; font-weight:700; margin-bottom:20px; }
+.form-group { margin-bottom:16px; }
+.form-label { display:block; font-size:12px; color:var(--text-muted); font-weight:500; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.5px; }
+.form-input { width:100%; padding:10px 14px; background:var(--bg-primary); border:1px solid var(--border); border-radius:8px; color:var(--text-primary); font-size:13px; font-family:'DM Sans',sans-serif; }
+.form-input:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-glow); }
+.form-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.modal-actions { display:flex; gap:10px; justify-content:flex-end; margin-top:20px; padding-top:16px; border-top:1px solid var(--border); }
+
+/* Pulse dot */
+.pulse { width:8px; height:8px; border-radius:50%; display:inline-block; margin-right:6px; animation:pulse 2s infinite; }
+.pulse-green { background:var(--green); box-shadow:0 0 6px var(--green); }
+.pulse-red { background:var(--red); box-shadow:0 0 6px var(--red); }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+/* Code/mono text */
+.mono { font-family:'JetBrains Mono',monospace; font-size:12px; }
+
+/* Loading */
+.loading { display:flex; align-items:center; justify-content:center; padding:60px; color:var(--text-muted); }
+.spinner { width:24px; height:24px; border:3px solid var(--border); border-top-color:var(--accent); border-radius:50%; animation:spin 0.8s linear infinite; margin-right:12px; }
+@keyframes spin { to{transform:rotate(360deg)} }
+
+/* Empty state */
+.empty { text-align:center; padding:60px 20px; color:var(--text-muted); }
+.empty-icon { font-size:48px; margin-bottom:12px; opacity:0.3; }
+.empty p { margin-top:8px; }
+
+/* Responsive */
+@media (max-width:1200px) { .cards-4{grid-template-columns:repeat(2,1fr)} }
+@media (max-width:768px) { .sidebar{display:none} .main{margin-left:0} .cards-4,.cards-3{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+<script type="text/babel">
+const { useState, useEffect, useCallback } = React;
+
+// ═══ API Client ═══
+const API = '';
+const api = {
+  get: (url) => fetch(API + url).then(r => r.json()).catch(() => null),
+  post: (url, data) => fetch(API + url, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data) }).then(r => r.json()).catch(() => null),
+  put: (url, data) => fetch(API + url, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data) }).then(r => r.json()).catch(() => null),
+  del: (url) => fetch(API + url, { method:'DELETE' }).then(r => r.json()).catch(() => null),
+};
+
+// ═══ Icons (inline SVG) ═══
+const Icons = {
+  dashboard: <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>,
+  agents: <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 10-16 0"/></svg>,
+  firewall: <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>,
+  policies: <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>,
+  discover: <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>,
+  transactions: <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>,
+  reputation: <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>,
+  audit: <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 14l2 2 4-4"/></svg>,
+};
+
+// ═══ Helpers ═══
+function TrustBar({ score }) {
+  const color = score >= 80 ? 'var(--green)' : score >= 60 ? 'var(--yellow)' : 'var(--red)';
+  return <><span className="trust-bar"><span className="trust-fill" style={{width:`${score}%`,background:color}}/></span><span className="mono">{score?.toFixed?.(1) ?? score}</span></>;
+}
+
+function VerdictBadge({ verdict }) {
+  const map = { allow:'badge-green', block:'badge-red', require_approval:'badge-yellow', rate_limit:'badge-blue' };
+  return <span className={`badge ${map[verdict]||'badge-blue'}`}>{verdict?.toUpperCase()}</span>;
+}
+
+function RiskBadge({ level }) {
+  const map = { low:'badge-green', medium:'badge-yellow', high:'badge-red', critical:'badge-red' };
+  return <span className={`badge ${map[level]||'badge-blue'}`}>{level?.toUpperCase()}</span>;
+}
+
+function StatusBadge({ status }) {
+  const map = { completed:'badge-green', in_escrow:'badge-blue', disputed:'badge-red', pending:'badge-yellow', failed:'badge-red' };
+  return <span className={`badge ${map[status]||'badge-blue'}`}>{status?.toUpperCase()?.replace('_',' ')}</span>;
+}
+
+// ═══ PAGES ═══
+
+// ── Dashboard ──
+function DashboardPage() {
+  const [stats, setStats] = useState(null);
+  const [loading, setLoading] = useState(true);
+  
+  useEffect(() => {
+    Promise.all([api.get('/api/stats'), api.get('/api/anomalies')]).then(([s, a]) => {
+      setStats({ ...s, anomalies: a || [] });
+      setLoading(false);
+    });
+  }, []);
+  
+  if (loading) return <div className="loading"><div className="spinner"/>Loading dashboard...</div>;
+  if (!stats) return <div className="empty"><div className="empty-icon">⚡</div><h3>No Data Yet</h3><p>Click "Seed Demo Data" to populate the platform</p></div>;
+
+  const d = stats.dashboard || {};
+  const f = stats.financials || {};
+  const fw = stats.firewall || {};
+  
+  return <>
+    <div className="header">
+      <h2>Command Center</h2>
+      <div className="header-actions">
+        <span style={{color:'var(--text-muted)',fontSize:13,display:'flex',alignItems:'center'}}><span className={`pulse ${d.system_health==='HEALTHY'?'pulse-green':'pulse-red'}`}/>{d.system_health || 'UNKNOWN'}</span>
+      </div>
+    </div>
+    
+    <div className="cards-grid cards-4">
+      <div className="stat-card"><div className="stat-label">Active Agents</div><div className="stat-value stat-blue">{d.active_agents||0}</div><div className="stat-sub">{stats.registry?.unique_capabilities||0} capabilities indexed</div></div>
+      <div className="stat-card"><div className="stat-label">Actions (1h)</div><div className="stat-value">{d.actions_last_hour||0}</div><div className="stat-sub">Block rate: {fw.block_rate||'0%'}</div></div>
+      <div className="stat-card"><div className="stat-label">Transactions Today</div><div className="stat-value stat-green">{d.transactions_today||0}</div><div className="stat-sub">Volume: ${d.volume_today_usd||0}</div></div>
+      <div className="stat-card"><div className="stat-label">Platform Revenue</div><div className="stat-value stat-purple">${f.total_fees_usd||0}</div><div className="stat-sub">Take rate: {f.take_rate||'8%'}</div></div>
+    </div>
+    
+    <div className="cards-grid cards-2">
+      <div className="table-wrap">
+        <div className="table-header"><span className="table-title">🏆 Trust Leaderboard</span></div>
+        <table><thead><tr><th>#</th><th>Agent</th><th>Trust Score</th><th>Txns</th><th>Success</th></tr></thead>
+        <tbody>{(stats.leaderboard||[]).map(a => <tr key={a.agent_id}><td>{a.rank}</td><td style={{color:'var(--text-primary)',fontWeight:500}}>{a.name}</td><td><TrustBar score={a.trust_score}/></td><td className="mono">{a.total_transactions}</td><td><span className="badge badge-green">{a.success_rate}</span></td></tr>)}</tbody></table>
+      </div>
+      
+      <div className="table-wrap">
+        <div className="table-header"><span className="table-title">⚠️ Anomalies</span><span className="badge badge-red">{(stats.anomalies||[]).length}</span></div>
+        <table><thead><tr><th>Type</th><th>Agent</th><th>Severity</th></tr></thead>
+        <tbody>{(stats.anomalies||[]).length === 0 ? <tr><td colSpan="3" style={{textAlign:'center',color:'var(--text-muted)'}}>No anomalies detected ✓</td></tr> : (stats.anomalies||[]).slice(0,5).map((a,i) => <tr key={i}><td className="mono">{a.type}</td><td className="mono">{a.agent_id?.slice(0,18)||'—'}</td><td><RiskBadge level={a.severity}/></td></tr>)}</tbody></table>
+      </div>
+    </div>
+    
+    <div className="cards-grid cards-2">
+      <div className="table-wrap">
+        <div className="table-header"><span className="table-title">📊 Firewall Stats</span></div>
+        <table><tbody>
+          <tr><td>Total Actions</td><td className="mono" style={{textAlign:'right'}}>{fw.total_actions||0}</td></tr>
+          <tr><td>Allowed</td><td className="mono stat-green" style={{textAlign:'right'}}>{fw.allowed||0}</td></tr>
+          <tr><td>Blocked</td><td className="mono stat-red" style={{textAlign:'right'}}>{fw.blocked||0}</td></tr>
+          <tr><td>Block Rate</td><td className="mono" style={{textAlign:'right'}}>{fw.block_rate||'0%'}</td></tr>
+          <tr><td>Avg Latency</td><td className="mono" style={{textAlign:'right'}}>{fw.avg_latency_ms||0}ms</td></tr>
+        </tbody></table>
+      </div>
+      <div className="table-wrap">
+        <div className="table-header"><span className="table-title">💵 Financial Summary</span></div>
+        <table><tbody>
+          <tr><td>Total Volume</td><td className="mono" style={{textAlign:'right'}}>${f.total_volume_usd||0}</td></tr>
+          <tr><td>Platform Fees</td><td className="mono stat-green" style={{textAlign:'right'}}>${f.total_fees_usd||0}</td></tr>
+          <tr><td>Completed</td><td className="mono" style={{textAlign:'right'}}>{f.completed||0}</td></tr>
+          <tr><td>Disputed</td><td className="mono stat-red" style={{textAlign:'right'}}>{f.disputed||0}</td></tr>
+          <tr><td>Dispute Rate</td><td className="mono" style={{textAlign:'right'}}>{f.dispute_rate||'0%'}</td></tr>
+        </tbody></table>
+      </div>
+    </div>
+  </>;
+}
+
+// ── Agents Page ──
+function AgentsPage() {
+  const [agents, setAgents] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showModal, setShowModal] = useState(false);
+  const [form, setForm] = useState({ name:'', owner_org:'', capabilities:'', pricing:'', spending_limit_usd:1000, data_residency:'us' });
+  
+  const load = () => { api.get('/api/agents?limit=100').then(d => { setAgents(d||[]); setLoading(false); }); };
+  useEffect(load, []);
+  
+  const submit = async () => {
+    const caps = form.capabilities.split(',').map(s=>s.trim()).filter(Boolean);
+    const pricing = {};
+    caps.forEach(c => { pricing[c] = 0.05; });
+    try { const pr = JSON.parse(form.pricing || '{}'); Object.assign(pricing, pr); } catch(e){}
+    await api.post('/api/agents', { ...form, capabilities:caps, pricing, spending_limit_usd:Number(form.spending_limit_usd) });
+    setShowModal(false);
+    setForm({ name:'', owner_org:'', capabilities:'', pricing:'', spending_limit_usd:1000, data_residency:'us' });
+    load();
+  };
+  
+  if (loading) return <div className="loading"><div className="spinner"/>Loading agents...</div>;
+  
+  return <>
+    <div className="header">
+      <h2>Agent Registry</h2>
+      <button className="btn btn-primary" onClick={()=>setShowModal(true)}>+ Register Agent</button>
+    </div>
+    
+    <div className="cards-grid cards-3" style={{marginBottom:24}}>
+      <div className="stat-card"><div className="stat-label">Total Agents</div><div className="stat-value stat-blue">{agents.length}</div></div>
+      <div className="stat-card"><div className="stat-label">Avg Trust Score</div><div className="stat-value stat-green">{agents.length ? (agents.reduce((s,a)=>s+a.trust_score,0)/agents.length).toFixed(1) : 0}</div></div>
+      <div className="stat-card"><div className="stat-label">Total Capabilities</div><div className="stat-value">{new Set(agents.flatMap(a=>a.capabilities||[])).size}</div></div>
+    </div>
+    
+    <div className="table-wrap">
+      <table><thead><tr><th>Agent</th><th>Owner</th><th>Capabilities</th><th>Trust</th><th>Transactions</th><th>Spending</th><th>Region</th></tr></thead>
+      <tbody>{agents.map(a => <tr key={a.agent_id}>
+        <td><div style={{fontWeight:600,color:'var(--text-primary)'}}>{a.name}</div><div className="mono" style={{fontSize:10,color:'var(--text-muted)'}}>{a.agent_id}</div></td>
+        <td>{a.owner_org}</td>
+        <td>{(a.capabilities||[]).slice(0,3).map(c=><span key={c} className="badge badge-blue" style={{marginRight:4,marginBottom:2}}>{c}</span>)}{(a.capabilities||[]).length > 3 && <span className="badge badge-purple">+{a.capabilities.length-3}</span>}</td>
+        <td><TrustBar score={a.trust_score}/></td>
+        <td className="mono">{a.total_transactions} <span style={{color:'var(--green)',fontSize:11}}>({a.successful_transactions} ✓)</span></td>
+        <td className="mono">${a.spending_today_usd?.toFixed(2)||'0.00'} / ${a.spending_limit_usd}</td>
+        <td><span className="badge badge-blue">{(a.data_residency||'us').toUpperCase()}</span></td>
+      </tr>)}</tbody></table>
+    </div>
+    
+    {showModal && <div className="modal-overlay" onClick={()=>setShowModal(false)}>
+      <div className="modal" onClick={e=>e.stopPropagation()}>
+        <h3>Register New Agent</h3>
+        <div className="form-group"><label className="form-label">Agent Name</label><input className="form-input" value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="e.g. DocuMind"/></div>
+        <div className="form-group"><label className="form-label">Owner Organization</label><input className="form-input" value={form.owner_org} onChange={e=>setForm({...form,owner_org:e.target.value})} placeholder="e.g. Acme Corp"/></div>
+        <div className="form-group"><label className="form-label">Capabilities (comma-separated)</label><input className="form-input" value={form.capabilities} onChange={e=>setForm({...form,capabilities:e.target.value})} placeholder="e.g. pdf_extraction, ocr, translation"/></div>
+        <div className="form-group"><label className="form-label">Pricing JSON (optional)</label><input className="form-input" value={form.pricing} onChange={e=>setForm({...form,pricing:e.target.value})} placeholder='{"pdf_extraction": 0.02, "ocr": 0.01}'/></div>
+        <div className="form-row">
+          <div className="form-group"><label className="form-label">Spending Limit ($/day)</label><input className="form-input" type="number" value={form.spending_limit_usd} onChange={e=>setForm({...form,spending_limit_usd:e.target.value})}/></div>
+          <div className="form-group"><label className="form-label">Data Residency</label><select className="form-input" value={form.data_residency} onChange={e=>setForm({...form,data_residency:e.target.value})}><option value="us">US</option><option value="eu">EU</option><option value="apac">APAC</option></select></div>
+        </div>
+        <div className="modal-actions"><button className="btn btn-outline" onClick={()=>setShowModal(false)}>Cancel</button><button className="btn btn-primary" onClick={submit}>Register Agent</button></div>
+      </div>
+    </div>}
+  </>;
+}
+
+// ── Firewall Page ──
+function FirewallPage() {
+  const [actions, setActions] = useState([]);
+  const [stats, setStats] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [showModal, setShowModal] = useState(false);
+  const [agents, setAgents] = useState([]);
+  const [form, setForm] = useState({ agent_id:'', action_type:'api_call', target:'', payload_summary:'', estimated_cost_usd:0 });
+  
+  const load = () => {
+    Promise.all([api.get('/api/actions?limit=50'), api.get('/api/actions/stats'), api.get('/api/agents?limit=100')]).then(([a,s,ag]) => {
+      setActions(a||[]); setStats(s||{}); setAgents(ag||[]); setLoading(false);
+    });
+  };
+  useEffect(load, []);
+  
+  const evaluate = async () => {
+    await api.post('/api/actions/evaluate', { ...form, estimated_cost_usd: Number(form.estimated_cost_usd) });
+    setShowModal(false);
+    load();
+  };
+  
+  if (loading) return <div className="loading"><div className="spinner"/>Loading firewall...</div>;
+  
+  return <>
+    <div className="header">
+      <h2>Action Firewall</h2>
+      <button className="btn btn-primary" onClick={()=>setShowModal(true)}>⚡ Evaluate Action</button>
+    </div>
+    
+    <div className="cards-grid cards-4">
+      <div className="stat-card"><div className="stat-label">Total Evaluated</div><div className="stat-value">{stats.total_actions||0}</div></div>
+      <div className="stat-card"><div className="stat-label">Allowed</div><div className="stat-value stat-green">{stats.allowed||0}</div></div>
+      <div className="stat-card"><div className="stat-label">Blocked</div><div className="stat-value stat-red">{stats.blocked||0}</div></div>
+      <div className="stat-card"><div className="stat-label">Block Rate</div><div className="stat-value stat-yellow">{stats.block_rate||'0%'}</div></div>
+    </div>
+    
+    <div className="table-wrap">
+      <div className="table-header"><span className="table-title">Action Log</span><span className="mono" style={{color:'var(--text-muted)',fontSize:12}}>{actions.length} actions</span></div>
+      <table><thead><tr><th>Action ID</th><th>Agent</th><th>Type</th><th>Target</th><th>Cost</th><th>Risk</th><th>Verdict</th><th>Latency</th></tr></thead>
+      <tbody>{actions.map(a => <tr key={a.action_id}>
+        <td className="mono" style={{fontSize:11}}>{a.action_id}</td>
+        <td className="mono" style={{fontSize:11}}>{a.agent_id?.slice(0,18)}</td>
+        <td><span className="badge badge-blue">{a.action_type}</span></td>
+        <td className="mono" style={{fontSize:11,maxWidth:180,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{a.target}</td>
+        <td className="mono">${a.estimated_cost_usd?.toFixed(3)}</td>
+        <td><RiskBadge level={a.risk_level}/></td>
+        <td><VerdictBadge verdict={a.policy_verdict}/></td>
+        <td className="mono">{a.latency_ms?.toFixed(1)}ms</td>
+      </tr>)}</tbody></table>
+    </div>
+    
+    {showModal && <div className="modal-overlay" onClick={()=>setShowModal(false)}>
+      <div className="modal" onClick={e=>e.stopPropagation()}>
+        <h3>⚡ Evaluate Action</h3>
+        <div className="form-group"><label className="form-label">Agent</label><select className="form-input" value={form.agent_id} onChange={e=>setForm({...form,agent_id:e.target.value})}><option value="">Select agent...</option>{agents.map(a=><option key={a.agent_id} value={a.agent_id}>{a.name} ({a.agent_id.slice(0,18)})</option>)}</select></div>
+        <div className="form-row">
+          <div className="form-group"><label className="form-label">Action Type</label><select className="form-input" value={form.action_type} onChange={e=>setForm({...form,action_type:e.target.value})}>{['api_call','web_browse','file_access','database_query','payment','email_send','code_execute','agent_hire','data_export'].map(t=><option key={t} value={t}>{t}</option>)}</select></div>
+          <div className="form-group"><label className="form-label">Est. Cost ($)</label><input className="form-input" type="number" step="0.01" value={form.estimated_cost_usd} onChange={e=>setForm({...form,estimated_cost_usd:e.target.value})}/></div>
+        </div>
+        <div className="form-group"><label className="form-label">Target</label><input className="form-input" value={form.target} onChange={e=>setForm({...form,target:e.target.value})} placeholder="https://api.example.com/endpoint"/></div>
+        <div className="form-group"><label className="form-label">Payload Summary</label><input className="form-input" value={form.payload_summary} onChange={e=>setForm({...form,payload_summary:e.target.value})} placeholder="Brief description of the action"/></div>
+        <div className="modal-actions"><button className="btn btn-outline" onClick={()=>setShowModal(false)}>Cancel</button><button className="btn btn-primary" onClick={evaluate}>Evaluate</button></div>
+      </div>
+    </div>}
+  </>;
+}
+
+// ── Policies Page ──
+function PoliciesPage() {
+  const [policies, setPolicies] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showModal, setShowModal] = useState(false);
+  const [form, setForm] = useState({ name:'', description:'', verdict:'block', priority:50, conditions:'{}' });
+  
+  const load = () => { api.get('/api/policies').then(d => { setPolicies(d||[]); setLoading(false); }); };
+  useEffect(load, []);
+  
+  const submit = async () => {
+    let conds = {};
+    try { conds = JSON.parse(form.conditions); } catch(e){}
+    await api.post('/api/policies', { ...form, conditions:conds, priority:Number(form.priority) });
+    setShowModal(false); load();
+  };
+  
+  const toggle = async (rule_id, enabled) => { await api.put(`/api/policies/${rule_id}`, { enabled: !enabled }); load(); };
+  const remove = async (rule_id) => { await api.del(`/api/policies/${rule_id}`); load(); };
+  
+  if (loading) return <div className="loading"><div className="spinner"/>Loading policies...</div>;
+  
+  return <>
+    <div className="header"><h2>Policy Engine</h2><button className="btn btn-primary" onClick={()=>setShowModal(true)}>+ Create Policy</button></div>
+    
+    <div className="table-wrap">
+      <table><thead><tr><th>Priority</th><th>Name</th><th>Description</th><th>Verdict</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>{policies.map(p => <tr key={p.rule_id}>
+        <td><span className="mono" style={{fontWeight:600,fontSize:16}}>{p.priority}</span></td>
+        <td style={{fontWeight:600,color:'var(--text-primary)'}}>{p.name}</td>
+        <td style={{maxWidth:300}}>{p.description}</td>
+        <td><VerdictBadge verdict={p.verdict}/></td>
+        <td><span className={`badge ${p.enabled?'badge-green':'badge-red'}`} style={{cursor:'pointer'}} onClick={()=>toggle(p.rule_id,p.enabled)}>{p.enabled?'ENABLED':'DISABLED'}</span></td>
+        <td><button className="btn btn-sm btn-outline" onClick={()=>remove(p.rule_id)} style={{color:'var(--red)'}}>Delete</button></td>
+      </tr>)}</tbody></table>
+    </div>
+    
+    {showModal && <div className="modal-overlay" onClick={()=>setShowModal(false)}>
+      <div className="modal" onClick={e=>e.stopPropagation()}>
+        <h3>Create Policy Rule</h3>
+        <div className="form-group"><label className="form-label">Rule Name</label><input className="form-input" value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="e.g. Block High-Value Payments"/></div>
+        <div className="form-group"><label className="form-label">Description</label><input className="form-input" value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/></div>
+        <div className="form-row">
+          <div className="form-group"><label className="form-label">Verdict</label><select className="form-input" value={form.verdict} onChange={e=>setForm({...form,verdict:e.target.value})}><option value="block">Block</option><option value="require_approval">Require Approval</option><option value="rate_limit">Rate Limit</option><option value="log_only">Log Only</option></select></div>
+          <div className="form-group"><label className="form-label">Priority (0-100)</label><input className="form-input" type="number" value={form.priority} onChange={e=>setForm({...form,priority:e.target.value})}/></div>
+        </div>
+        <div className="form-group"><label className="form-label">Conditions (JSON)</label><input className="form-input" value={form.conditions} onChange={e=>setForm({...form,conditions:e.target.value})} placeholder='{"action_type":"payment","check":"spending_limit"}'/></div>
+        <div className="modal-actions"><button className="btn btn-outline" onClick={()=>setShowModal(false)}>Cancel</button><button className="btn btn-primary" onClick={submit}>Create Policy</button></div>
+      </div>
+    </div>}
+  </>;
+}
+
+// ── Discovery Page ──
+function DiscoveryPage() {
+  const [results, setResults] = useState([]);
+  const [agents, setAgents] = useState([]);
+  const [capability, setCapability] = useState('pdf_extraction');
+  const [maxPrice, setMaxPrice] = useState('1.0');
+  const [requester, setRequester] = useState('');
+  const [searched, setSearched] = useState(false);
+  
+  useEffect(() => { api.get('/api/agents?limit=100').then(d => { setAgents(d||[]); if(d?.length) setRequester(d[0].agent_id); }); }, []);
+  
+  const search = async () => {
+    const r = await api.post('/api/discover', { requesting_agent_id:requester, capability, max_price_usd:Number(maxPrice), sort_by:'relevance' });
+    setResults(r||[]);
+    setSearched(true);
+  };
+  
+  return <>
+    <div className="header"><h2>Agent Discovery</h2></div>
+    
+    <div className="stat-card" style={{marginBottom:24}}>
+      <div style={{display:'flex',gap:12,alignItems:'flex-end',flexWrap:'wrap'}}>
+        <div className="form-group" style={{margin:0,flex:1,minWidth:150}}>
+          <label className="form-label">Requesting Agent</label>
+          <select className="form-input" value={requester} onChange={e=>setRequester(e.target.value)}>{agents.map(a=><option key={a.agent_id} value={a.agent_id}>{a.name}</option>)}</select>
+        </div>
+        <div className="form-group" style={{margin:0,flex:1,minWidth:150}}>
+          <label className="form-label">Capability Needed</label>
+          <input className="form-input" value={capability} onChange={e=>setCapability(e.target.value)} placeholder="e.g. pdf_extraction"/>
+        </div>
+        <div className="form-group" style={{margin:0,width:120}}>
+          <label className="form-label">Max Price ($)</label>
+          <input className="form-input" type="number" step="0.01" value={maxPrice} onChange={e=>setMaxPrice(e.target.value)}/>
+        </div>
+        <button className="btn btn-primary" onClick={search} style={{height:40}}>🔍 Discover</button>
+      </div>
+    </div>
+    
+    {searched && results.length === 0 && <div className="empty"><div className="empty-icon">🔍</div><h3>No Agents Found</h3><p>Try broadening your search criteria</p></div>}
+    
+    {results.length > 0 && <div className="table-wrap">
+      <div className="table-header"><span className="table-title">Discovery Results</span><span className="mono" style={{color:'var(--text-muted)',fontSize:12}}>{results.length} matches</span></div>
+      <table><thead><tr><th>Agent</th><th>Price</th><th>Trust</th><th>Latency</th><th>Uptime</th><th>Relevance</th><th>Region</th></tr></thead>
+      <tbody>{results.map(r => <tr key={r.agent_id}>
+        <td><div style={{fontWeight:600,color:'var(--text-primary)'}}>{r.name}</div><div className="mono" style={{fontSize:10,color:'var(--text-muted)'}}>{r.agent_id}</div></td>
+        <td className="mono" style={{fontWeight:600}}>${r.price_usd?.toFixed(3)}</td>
+        <td><TrustBar score={r.trust_score}/></td>
+        <td className="mono">{r.latency_ms}ms</td>
+        <td className="mono">{r.uptime}%</td>
+        <td><div style={{display:'flex',alignItems:'center',gap:6}}><div style={{width:50,height:6,background:'var(--bg-primary)',borderRadius:3,overflow:'hidden'}}><div style={{width:`${r.relevance_score}%`,height:'100%',background:'var(--accent)',borderRadius:3}}/></div><span className="mono">{r.relevance_score}</span></div></td>
+        <td><span className="badge badge-blue">{(r.data_residency||'us').toUpperCase()}</span></td>
+      </tr>)}</tbody></table>
+    </div>}
+  </>;
+}
+
+// ── Transactions Page ──
+function TransactionsPage() {
+  const [txns, setTxns] = useState([]);
+  const [financials, setFinancials] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [agents, setAgents] = useState([]);
+  const [showHire, setShowHire] = useState(false);
+  const [form, setForm] = useState({ buyer:'', seller:'', capability:'', max_price:0.10 });
+  
+  const load = () => {
+    Promise.all([api.get('/api/transactions?limit=50'), api.get('/api/transactions/financials'), api.get('/api/agents?limit=100')]).then(([t,f,a]) => {
+      setTxns(t||[]); setFinancials(f||{}); setAgents(a||[]); setLoading(false);
+    });
+  };
+  useEffect(load, []);
+  
+  const hire = async () => {
+    await api.post('/api/transactions/hire', { buyer_agent_id:form.buyer, seller_agent_id:form.seller, capability:form.capability, buyer_max_price_usd:Number(form.max_price) });
+    setShowHire(false); load();
+  };
+  const complete = async (txId) => { await api.post(`/api/transactions/${txId}/complete`, {quality_score:85}); load(); };
+  
+  if (loading) return <div className="loading"><div className="spinner"/>Loading transactions...</div>;
+  
+  return <>
+    <div className="header"><h2>Transaction Rail</h2><button className="btn btn-primary" onClick={()=>setShowHire(true)}>💰 Hire Agent</button></div>
+    
+    <div className="cards-grid cards-4">
+      <div className="stat-card"><div className="stat-label">Total Volume</div><div className="stat-value stat-green">${financials.total_volume_usd||0}</div></div>
+      <div className="stat-card"><div className="stat-label">Platform Fees</div><div className="stat-value stat-purple">${financials.total_fees_usd||0}</div></div>
+      <div className="stat-card"><div className="stat-label">Completed</div><div className="stat-value">{financials.completed||0}</div></div>
+      <div className="stat-card"><div className="stat-label">Dispute Rate</div><div className="stat-value stat-yellow">{financials.dispute_rate||'0%'}</div></div>
+    </div>
+    
+    <div className="table-wrap">
+      <table><thead><tr><th>TX ID</th><th>Buyer → Seller</th><th>Capability</th><th>Price</th><th>Fee</th><th>Rounds</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>{txns.map(t => <tr key={t.tx_id}>
+        <td className="mono" style={{fontSize:11}}>{t.tx_id}</td>
+        <td className="mono" style={{fontSize:11}}>{t.buyer_agent_id?.slice(6,18)} → {t.seller_agent_id?.slice(6,18)}</td>
+        <td><span className="badge badge-blue">{t.capability}</span></td>
+        <td className="mono">${t.agreed_price_usd?.toFixed(4)}</td>
+        <td className="mono" style={{color:'var(--purple)'}}>${t.platform_fee_usd?.toFixed(4)}</td>
+        <td className="mono">{t.negotiation_rounds}</td>
+        <td><StatusBadge status={t.status}/></td>
+        <td>{t.status==='in_escrow' && <button className="btn btn-sm btn-success" onClick={()=>complete(t.tx_id)}>Complete</button>}</td>
+      </tr>)}</tbody></table>
+    </div>
+    
+    {showHire && <div className="modal-overlay" onClick={()=>setShowHire(false)}>
+      <div className="modal" onClick={e=>e.stopPropagation()}>
+        <h3>💰 Hire an Agent</h3>
+        <div className="form-row">
+          <div className="form-group"><label className="form-label">Buyer Agent</label><select className="form-input" value={form.buyer} onChange={e=>setForm({...form,buyer:e.target.value})}><option value="">Select...</option>{agents.map(a=><option key={a.agent_id} value={a.agent_id}>{a.name}</option>)}</select></div>
+          <div className="form-group"><label className="form-label">Seller Agent</label><select className="form-input" value={form.seller} onChange={e=>setForm({...form,seller:e.target.value})}><option value="">Select...</option>{agents.map(a=><option key={a.agent_id} value={a.agent_id}>{a.name}</option>)}</select></div>
+        </div>
+        <div className="form-row">
+          <div className="form-group"><label className="form-label">Capability</label><input className="form-input" value={form.capability} onChange={e=>setForm({...form,capability:e.target.value})} placeholder="e.g. pdf_extraction"/></div>
+          <div className="form-group"><label className="form-label">Max Price ($)</label><input className="form-input" type="number" step="0.01" value={form.max_price} onChange={e=>setForm({...form,max_price:e.target.value})}/></div>
+        </div>
+        <div className="modal-actions"><button className="btn btn-outline" onClick={()=>setShowHire(false)}>Cancel</button><button className="btn btn-primary" onClick={hire}>Negotiate & Hire</button></div>
+      </div>
+    </div>}
+  </>;
+}
+
+// ── Reputation Page ──
+function ReputationPage() {
+  const [board, setBoard] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const load = () => { api.get('/api/reputation/leaderboard?top_n=20').then(d => { setBoard(d||[]); setLoading(false); }); };
+  useEffect(load, []);
+  const recalc = async () => { await api.post('/api/reputation/recalculate'); load(); };
+  if (loading) return <div className="loading"><div className="spinner"/></div>;
+  return <>
+    <div className="header"><h2>Reputation & Trust</h2><button className="btn btn-outline" onClick={recalc}>🔄 Recalculate</button></div>
+    <div className="table-wrap"><table><thead><tr><th>#</th><th>Agent</th><th>Trust Score</th><th>Transactions</th><th>Success Rate</th></tr></thead>
+    <tbody>{board.map(a=><tr key={a.agent_id}><td style={{fontWeight:700,fontSize:18,color:'var(--text-muted)'}}>{a.rank}</td><td style={{fontWeight:600,color:'var(--text-primary)'}}>{a.name}</td><td><TrustBar score={a.trust_score}/></td><td className="mono">{a.total_transactions}</td><td><span className="badge badge-green">{a.success_rate}</span></td></tr>)}</tbody></table></div>
+  </>;
+}
+
+// ── Audit Page ──
+function AuditPage() {
+  const [report, setReport] = useState(null);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => { api.get('/api/audit').then(d => { setReport(d); setLoading(false); }); }, []);
+  if (loading) return <div className="loading"><div className="spinner"/></div>;
+  if (!report) return <div className="empty"><div className="empty-icon">📋</div><h3>No Data</h3></div>;
+  return <>
+    <div className="header"><h2>Compliance Audit</h2><span className={`badge ${report.compliance_status==='COMPLIANT'?'badge-green':'badge-yellow'}`} style={{fontSize:14,padding:'6px 16px'}}>{report.compliance_status}</span></div>
+    <div className="cards-grid cards-4">
+      <div className="stat-card"><div className="stat-label">Total Actions</div><div className="stat-value">{report.total_actions}</div></div>
+      <div className="stat-card"><div className="stat-label">Blocked</div><div className="stat-value stat-red">{report.blocked_actions}</div></div>
+      <div className="stat-card"><div className="stat-label">Total Volume</div><div className="stat-value stat-green">${report.total_volume_usd}</div></div>
+      <div className="stat-card"><div className="stat-label">Anomalies</div><div className="stat-value stat-yellow">{report.anomalies_detected}</div></div>
+    </div>
+    <div className="stat-card"><div className="mono" style={{fontSize:12,color:'var(--text-muted)'}}>Report ID: {report.report_id}<br/>Generated: {report.generated_at}<br/>Scope: {report.scope}</div></div>
+  </>;
+}
+
+// ═══ APP ═══
+function App() {
+  const [page, setPage] = useState('dashboard');
+  const [seeding, setSeeding] = useState(false);
+  
+  const seed = async () => { setSeeding(true); await api.post('/api/seed'); setSeeding(false); setPage('dashboard'); window.location.reload(); };
+  
+  const pages = { dashboard:DashboardPage, agents:AgentsPage, firewall:FirewallPage, policies:PoliciesPage, discover:DiscoveryPage, transactions:TransactionsPage, reputation:ReputationPage, audit:AuditPage };
+  const PageComponent = pages[page] || DashboardPage;
+  
+  return <div className="app">
+    <div className="sidebar">
+      <div className="logo"><h1>⬡ AGENTGATE</h1><span>Command Center v1.0</span></div>
+      <nav className="nav">
+        <div className="nav-section">Overview</div>
+        <div className={`nav-item ${page==='dashboard'?'active':''}`} onClick={()=>setPage('dashboard')}>{Icons.dashboard} Dashboard</div>
+        
+        <div className="nav-section">AgentGate</div>
+        <div className={`nav-item ${page==='agents'?'active':''}`} onClick={()=>setPage('agents')}>{Icons.agents} Agents</div>
+        <div className={`nav-item ${page==='firewall'?'active':''}`} onClick={()=>setPage('firewall')}>{Icons.firewall} Firewall</div>
+        <div className={`nav-item ${page==='policies'?'active':''}`} onClick={()=>setPage('policies')}>{Icons.policies} Policies</div>
+        
+        <div className="nav-section">AgentNet</div>
+        <div className={`nav-item ${page==='discover'?'active':''}`} onClick={()=>setPage('discover')}>{Icons.discover} Discovery</div>
+        <div className={`nav-item ${page==='transactions'?'active':''}`} onClick={()=>setPage('transactions')}>{Icons.transactions} Transactions</div>
+        <div className={`nav-item ${page==='reputation'?'active':''}`} onClick={()=>setPage('reputation')}>{Icons.reputation} Reputation</div>
+        
+        <div className="nav-section">Compliance</div>
+        <div className={`nav-item ${page==='audit'?'active':''}`} onClick={()=>setPage('audit')}>{Icons.audit} Audit Trail</div>
+      </nav>
+      <div style={{padding:'12px 8px',borderTop:'1px solid var(--border)'}}>
+        <button className="btn btn-primary" style={{width:'100%',justifyContent:'center'}} onClick={seed} disabled={seeding}>{seeding ? '⏳ Seeding...' : '🚀 Seed Demo Data'}</button>
+      </div>
+    </div>
+    <div className="main"><PageComponent/></div>
+  </div>;
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
